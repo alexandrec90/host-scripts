@@ -32,7 +32,8 @@ authority; this file does not repeat it.
 ### VS Code tasks
 
 - A task lives in the workspace file and dispatches through devkit's
-  `devkit_project.py`, never in `.vscode/tasks.json`; that file's comment says why.
+  `devkit_project.py`, never in a `.vscode/tasks.json`: that file is duplicated per
+  worktree, so its tasks show once per live checkout and drift apart.
 - A script a task runs starts as `python <script>` under the machine's `python`, not
   this project's `.venv`, with no console. It imports only the standard library until
   it has handed itself to the `.venv`, as `scripts/run-tests.py` does, and it cannot
@@ -40,8 +41,6 @@ authority; this file does not repeat it.
 - Use `"type": "process"` so VS Code monitors the process directly — that is what
   makes the spinner stop and the exit-code icon appear reliably.
 - Set `"close": false` in `presentation` so the terminal stays open for review.
-- **Wrap with `notify-wrap.py`** for the completion toast; never call `notify.py`
-  from inside a script. Notifications are a task-layer concern only.
 - Label convention: `"Domain: Title Case Action"`, and **every task carries a
   `detail`** — that is the second line in the quick-pick, and the only place a
   one-click action can state its cost or blast radius.

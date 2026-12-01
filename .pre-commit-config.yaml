@@ -79,7 +79,7 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-json
-        # .claude/settings.json is strict JSON; .vscode/tasks.json is JSONC and would fail.
+        # .claude/settings.json is strict JSON; VS Code's JSONC files would fail.
         files: ^\.claude/settings\.json$
       - id: check-added-large-files
         stages: [pre-commit]
