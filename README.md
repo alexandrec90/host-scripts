@@ -44,6 +44,11 @@ passes, majors included: the gate is the review, so keep it covering what you ca
 about. To hold one bump back, close it or comment `@dependabot ignore this major
 version`: a removed `automerge` label comes back on Dependabot's next rebase.
 
+CI is Linux, so it parses `windows/` with `pwsh` and stops there. The scheduled tasks
+run Windows PowerShell 5.1, and the cmdlets they call exist only on Windows; tests
+marked `local` check both, and `python scripts/e2e.py` runs them. devkit's
+`devkit-local-e2e` job runs that script on the PC its `devkit.localE2e` setting assigns.
+
 That auto-merge workflow is **vendored** from devkit, so `sync-devkit.py --check`
 compares it byte-for-byte and editing it here shows up as drift. Keep the gate's title
 `PR Gate`: the auto-merge workflow waits on it by name, and a rename makes the merge job
