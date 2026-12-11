@@ -101,6 +101,16 @@ def test_each_scripts_task_is_claimed(script):
     assert found.group(1) in _claimed_tasks(), "claim it in .devkit.toml [schedule] tasks"
 
 
+def test_monitor_idle_off_leaves_the_primary_monitor_alone():
+    # A DDC "off" sent to the primary Dell while Windows had its signal down left it
+    # cycling its colour self-test after wake (2026-12-11): Windows sleeps that one itself.
+    text = (ROOT / "windows" / "monitor-idle-off.ps1").read_text(encoding="utf-8")
+    assert "(mi.flags & MONITORINFOF_PRIMARY) != 0) return true" in text
+    # "On" goes back only to the monitors the script itself switched off.
+    assert "SetPower(1, [string[]]$switched)" in text
+    assert "SetPower(1, $null)" not in text
+
+
 def test_every_claimed_task_has_its_script():
     named = {m.group(1) for p in SCRIPTS for m in TASK_NAMED.finditer(p.read_text("utf-8"))}
     assert _claimed_tasks() == named
