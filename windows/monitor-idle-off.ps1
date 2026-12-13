@@ -1,5 +1,8 @@
-# Turns off the DDC/CI-capable monitors (the Dells) once the user is idle, and back on at input.
-# The plasma TV has no DDC/CI, so it is never touched.
+# Turns off the DDC/CI-capable secondary monitors (the second Dell) once the user is idle, and
+# back on at input. The plasma TV has no DDC/CI, so it is never touched. The primary Dell is
+# skipped: Windows' own timeout already sleeps it, and a DDC "off" sent to it while its signal
+# is down left it stuck cycling its colour self-test after wake (2026-12-11). "On" goes only
+# to the monitors this script switched off.
 # Runs from the "Monitor Idle Off" scheduled task, at logon, as the signed-in user.
 # The task starts it as `conhost.exe --headless powershell.exe ...`: with Windows Terminal as
 # the default terminal, `-WindowStyle Hidden` alone still opens a visible window.
@@ -43,11 +46,16 @@ public static class MonIdle {
 
   public static uint IdleMs() { var l = new LII(); l.cb = 8; GetLastInputInfo(ref l); return GetTickCount() - l.t; }
 
-  // Sets VCP 0xD6 (power mode) on every monitor that answers DDC/CI. 1 = on, 4 = standby/off.
-  public static string SetPower(uint mode) {
+  const int MONITORINFOF_PRIMARY = 1;
+
+  // Sets VCP 0xD6 (power mode) on each non-primary monitor that answers DDC/CI, limited to
+  // `only` when it is given. 1 = on, 4 = standby/off. Returns the devices it switched.
+  public static string[] SetPower(uint mode, string[] only) {
     var done = new List<string>();
     EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hm,hdc,rc,d) => {
       var mi = new MI(); mi.cb = Marshal.SizeOf(mi); GetMonitorInfo(hm, ref mi);
+      if ((mi.flags & MONITORINFOF_PRIMARY) != 0) return true;
+      if (only != null && Array.IndexOf(only, mi.dev) < 0) return true;
       uint n;
       if (GetNumberOfPhysicalMonitorsFromHMONITOR(hm, out n) && n > 0) {
         var a = new PM[n];
@@ -59,7 +67,7 @@ public static class MonIdle {
         }
       }
       return true; }, IntPtr.Zero);
-    return string.Join(",", done);
+    return done.ToArray();
   }
 }
 '@
@@ -73,15 +81,17 @@ if ($IdleSeconds -le 0) {
 Write-Log "start, idle threshold ${IdleSeconds}s"
 
 $off = $false
+$switched = @()
 while ($true) {
     try {
         $idle = [MonIdle]::IdleMs() / 1000
         if (-not $off -and $idle -ge $IdleSeconds) {
-            $r = [MonIdle]::SetPower(4); $off = $true
-            Write-Log "idle ${idle}s -> off: $r"
+            $switched = @([MonIdle]::SetPower(4, $null)); $off = $true
+            Write-Log "idle ${idle}s -> off: $($switched -join ',')"
         } elseif ($off -and $idle -lt ($PollSeconds + 1)) {
-            $r = [MonIdle]::SetPower(1); $off = $false
-            Write-Log "input -> on: $r"
+            $r = if ($switched.Count) { [MonIdle]::SetPower(1, [string[]]$switched) } else { @() }
+            $off = $false; $switched = @()
+            Write-Log "input -> on: $($r -join ',')"
         }
     } catch { Write-Log "error: $_" }
     Start-Sleep -Seconds $PollSeconds
