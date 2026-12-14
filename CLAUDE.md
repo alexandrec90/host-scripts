@@ -1,6 +1,6 @@
 # Host Scripts
 
-Host-level scheduled scripts for this workstation: D2R stream guard, D2R net logger, hardware health check, monitor idle off
+Host-level scheduled scripts for this workstation: D2R stream guard, D2R net logger, hardware health check. The desk monitors' idle standby is tvshell's helper's (`DeskBlank`), not a script here.
 
 ## Tech Stack
 
