@@ -12,6 +12,13 @@
 # standby (alexandrec90/tvshell, DeskBlank) acts only while an app holds the displays on, so it
 # does not cover this case.
 #
+# The "off" goes 30 s before Windows' own timeout, while the signal is still up, and never once
+# Windows has switched the screens off: on 2026-12-14 the script's off reached the second Dell
+# 19 s after Windows had cut its signal, and the Dell woke hours later showing the left half of
+# its picture stretched across the screen until it was power-cycled. A DDC standby and wake
+# with the signal up was tested the same day and came back whole. Windows' display state comes
+# from its GUID_CONSOLE_DISPLAY_STATE notification, so the loop pumps window messages.
+#
 # PowerShell, not Python: the monitor power switch is dxva2's DDC/CI API and the idle clock is
 # user32's GetLastInputInfo, reached here through Add-Type -- neither from the standard library.
 param([int]$IdleSeconds = 0, [int]$PollSeconds = 5)
@@ -72,27 +79,68 @@ public static class MonIdle {
 }
 '@
 
+# Windows' own display state: 0 off, 1 on, 2 dimmed (the signal still up). Windows sends it
+# to this hidden window at registration and at every change; the loop pumps its messages.
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -ReferencedAssemblies System.Windows.Forms @'
+using System; using System.Runtime.InteropServices; using System.Windows.Forms;
+public class DisplayState : NativeWindow {
+  public static int State = 1;
+  [DllImport("user32")] static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid g, int flags);
+  public DisplayState() {
+    CreateHandle(new CreateParams());
+    var g = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");   // GUID_CONSOLE_DISPLAY_STATE
+    RegisterPowerSettingNotification(Handle, ref g, 0);
+  }
+  protected override void WndProc(ref Message m) {
+    // WM_POWERBROADCAST / PBT_POWERSETTINGCHANGE: POWERBROADCAST_SETTING's data at byte 20.
+    if (m.Msg == 0x218 && m.WParam.ToInt64() == 0x8013) State = Marshal.ReadInt32(m.LParam, 20);
+    base.WndProc(ref m);
+  }
+}
+'@
+$display = New-Object DisplayState
+function Wait-Poll {
+    $until = (Get-Date).AddSeconds($PollSeconds)
+    while ((Get-Date) -lt $until) {
+        [System.Windows.Forms.Application]::DoEvents()
+        Start-Sleep -Milliseconds 250
+    }
+}
+
 if ($IdleSeconds -le 0) {
     # Follow Windows' own "turn off display" timeout (AC), default 10 min.
     $line = powercfg /q SCHEME_CURRENT SUB_VIDEO VIDEOIDLE | Select-String 'Current AC Power Setting Index: 0x([0-9a-f]+)'
     $IdleSeconds = if ($line) { [Convert]::ToInt32($line.Matches[0].Groups[1].Value, 16) } else { 600 }
     if ($IdleSeconds -le 0) { $IdleSeconds = 600 }
+    # Ahead of Windows, while the signal is still up (the header says why).
+    $IdleSeconds = [Math]::Max(60, $IdleSeconds - 30)
 }
 Write-Log "start, idle threshold ${IdleSeconds}s"
 
 $off = $false
+$late = $false
 $switched = @()
 while ($true) {
     try {
         $idle = [MonIdle]::IdleMs() / 1000
         if (-not $off -and $idle -ge $IdleSeconds) {
-            $switched = @([MonIdle]::SetPower(4, $null)); $off = $true
-            Write-Log "idle ${idle}s -> off: $($switched -join ',')"
-        } elseif ($off -and $idle -lt ($PollSeconds + 1)) {
-            $r = if ($switched.Count) { [MonIdle]::SetPower(1, [string[]]$switched) } else { @() }
-            $off = $false; $switched = @()
-            Write-Log "input -> on: $($r -join ',')"
+            if ([DisplayState]::State -eq 0) {
+                # Windows has cut the signal already: an "off" now is what left the Dell broken.
+                if (-not $late) { Write-Log "idle ${idle}s, Windows has the screens off already -> no off sent" }
+                $late = $true
+            } else {
+                $switched = @([MonIdle]::SetPower(4, $null)); $off = $true
+                Write-Log "idle ${idle}s -> off: $($switched -join ',')"
+            }
+        } elseif ($idle -lt ($PollSeconds + 1)) {
+            $late = $false
+            if ($off) {
+                $r = if ($switched.Count) { [MonIdle]::SetPower(1, [string[]]$switched) } else { @() }
+                $off = $false; $switched = @()
+                Write-Log "input -> on: $($r -join ',')"
+            }
         }
     } catch { Write-Log "error: $_" }
-    Start-Sleep -Seconds $PollSeconds
+    Wait-Poll
 }

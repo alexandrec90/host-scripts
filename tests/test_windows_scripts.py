@@ -111,6 +111,23 @@ def test_monitor_idle_off_leaves_the_primary_monitor_alone():
     assert "SetPower(1, $null)" not in text
 
 
+def test_monitor_idle_off_sends_off_before_windows_and_never_after():
+    # Its off reached the second Dell 19 s after Windows had cut its signal (2026-12-14), and
+    # the Dell woke showing half its picture stretched until power-cycled. With the signal
+    # up, a DDC standby and wake came back whole.
+    text = (ROOT / "windows" / "monitor-idle-off.ps1").read_text(encoding="utf-8")
+    # 30 s ahead of Windows' own timeout when following it.
+    assert "$IdleSeconds = [Math]::Max(60, $IdleSeconds - 30)" in text
+    # Windows' display state, from its notification, gates the off.
+    assert "6FE69556-704A-47A0-8F24-C28D936FDA47" in text
+    assert "if ([DisplayState]::State -eq 0)" in text
+    gate = text.index("if ([DisplayState]::State -eq 0)")
+    assert gate < text.index("SetPower(4, $null)"), "the off is sent only past the gate"
+    # The loop pumps the window's messages, or the state never changes.
+    assert "[System.Windows.Forms.Application]::DoEvents()" in text
+    assert "Start-Sleep -Seconds $PollSeconds" not in text
+
+
 def test_every_claimed_task_has_its_script():
     named = {m.group(1) for p in SCRIPTS for m in TASK_NAMED.finditer(p.read_text("utf-8"))}
     assert _claimed_tasks() == named
