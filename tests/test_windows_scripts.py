@@ -23,8 +23,10 @@ EXPECTED = {
     "d2r-disconnect-guard.ps1",
     "d2r-netlog.ps1",
     "hardware-health.ps1",
-    "monitor-idle-off.ps1",
 }
+# Retired: tvshell's helper (DeskBlank) switches the desk monitors' power itself, and this
+# script raced it for the second Dell (its wake reached nothing on 2026-12-14).
+RETIRED = {"monitor-idle-off.ps1"}
 
 PARSE = (
     "$errors = $null; "
@@ -101,31 +103,13 @@ def test_each_scripts_task_is_claimed(script):
     assert found.group(1) in _claimed_tasks(), "claim it in .devkit.toml [schedule] tasks"
 
 
-def test_monitor_idle_off_leaves_the_primary_monitor_alone():
-    # A DDC "off" sent to the primary Dell while Windows had its signal down left it
-    # cycling its colour self-test after wake (2026-12-11): Windows sleeps that one itself.
-    text = (ROOT / "windows" / "monitor-idle-off.ps1").read_text(encoding="utf-8")
-    assert "(mi.flags & MONITORINFOF_PRIMARY) != 0) return true" in text
-    # "On" goes back only to the monitors the script itself switched off.
-    assert "SetPower(1, [string[]]$switched)" in text
-    assert "SetPower(1, $null)" not in text
-
-
-def test_monitor_idle_off_sends_off_before_windows_and_never_after():
-    # Its off reached the second Dell 19 s after Windows had cut its signal (2026-12-14), and
-    # the Dell woke showing half its picture stretched until power-cycled. With the signal
-    # up, a DDC standby and wake came back whole.
-    text = (ROOT / "windows" / "monitor-idle-off.ps1").read_text(encoding="utf-8")
-    # 30 s ahead of Windows' own timeout when following it.
-    assert "$IdleSeconds = [Math]::Max(60, $IdleSeconds - 30)" in text
-    # Windows' display state, from its notification, gates the off.
-    assert "6FE69556-704A-47A0-8F24-C28D936FDA47" in text
-    assert "if ([DisplayState]::State -eq 0)" in text
-    gate = text.index("if ([DisplayState]::State -eq 0)")
-    assert gate < text.index("SetPower(4, $null)"), "the off is sent only past the gate"
-    # The loop pumps the window's messages, or the state never changes.
-    assert "[System.Windows.Forms.Application]::DoEvents()" in text
-    assert "Start-Sleep -Seconds $PollSeconds" not in text
+def test_retired_scripts_stay_gone_and_unclaimed():
+    # A second program switching the desk monitors' power raced tvshell's helper for the
+    # second Dell (2026-12-14): the helper's DeskBlank owns that now, so nothing here may.
+    assert not {p.name for p in SCRIPTS} & RETIRED
+    assert "Monitor Idle Off" not in _claimed_tasks()
+    for script in SCRIPTS:
+        assert "SetVCPFeature" not in script.read_text(encoding="utf-8"), script.name
 
 
 def test_every_claimed_task_has_its_script():
