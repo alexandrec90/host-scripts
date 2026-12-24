@@ -2,6 +2,7 @@
 
 import importlib.util
 import sys
+import tomllib
 from pathlib import Path
 from types import ModuleType
 
@@ -65,6 +66,15 @@ def test_hook_bumps_are_counted_by_how_they_were_grouped(prs, counts) -> None:
         f"ungrouped_minor_or_patch = {counts[1]}",
         f"grouped_majors = {counts[2]}",
     ]
+
+
+def test_the_hook_check_bounds_every_reading_but_a_major_in_the_group() -> None:
+    """Dependabot cannot tell a hook's major from its minor, so no setting keeps one out."""
+    text = (CHECKS / "hook-bumps-grouped.toml").read_text(encoding="utf-8")
+    measures = set(tomllib.loads(text)["measure"])
+    readings = {line.partition(" = ")[0] for line in hook_bumps.report([])}
+    assert readings - measures == {"grouped_majors"}
+    assert measures <= readings
 
 
 def test_an_interpreter_off_the_pin_is_counted() -> None:
