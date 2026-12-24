@@ -16,8 +16,7 @@ run = [
 [measure.minor_or_patch_bumps]
 min = 1
 
-# Not counted here: `pre-commit-hooks`, which `.github/dependabot.yml` keeps on its own
-# because its releases are mostly majors.
+# Every hook counts, `pre-commit-hooks` included: the owner named no exception.
 [measure.ungrouped_minor_or_patch]
 max = 0
 
