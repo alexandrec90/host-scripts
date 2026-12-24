@@ -6,7 +6,7 @@ Host-level scheduled scripts for this workstation: D2R stream guard, D2R net log
 
 | Layer | Choice |
 | --- | --- |
-| Language | Python 3.12 |
+| Language | Python 3.14 |
 | Tests | pytest |
 | Lint | ruff |
 

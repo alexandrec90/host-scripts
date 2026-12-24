@@ -17,14 +17,13 @@ app = "host_scripts/"
 tests = "tests/"
 unit_tests = "tests"
 
-# The interpreter this project is pinned to — the same version `pyproject.toml`'s
-# `requires-python`, mypy and ruff's `target-version` carry. A lockfile pins the
-# packages but never the interpreter, so `worktree.py provision` built an ephemeral
-# box's .venv from whatever Python happened to run it — the workstation default,
-# which is a newer release than this on most machines. Keep this in step when you
-# move the version elsewhere.
+# The interpreter this project is pinned to — the same version the workflows, mypy and
+# ruff's `target-version` carry, which `tests/test_python_pin.py` holds. `pyproject.toml`'s
+# `requires-python` is a floor, not this pin. A lockfile pins the packages but never the
+# interpreter, so without this `worktree.py provision` builds a box's .venv from whatever
+# Python happens to run it.
 [python]
-version = "3.12"
+version = "3.14"
 
 # How a finished session's work reaches the default branch: `direct`, by the owner's
 # decision (2026-11-23). A PR from Claude Code's built-in `/ship` merges as it opens,
