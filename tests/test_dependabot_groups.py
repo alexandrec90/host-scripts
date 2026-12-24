@@ -35,7 +35,8 @@ def test_the_group_does_not_judge_versions_dependabot_cannot_read() -> None:
     assert "update-types" not in pre_commit_entry()
 
 
-def test_every_hook_but_the_one_that_ships_majors_is_grouped() -> None:
+def test_every_hook_is_grouped() -> None:
+    """A hook left out by name opens its minor and patch bumps alone, whatever its majors do."""
     entry = pre_commit_entry()
     grouped = {
         repo
@@ -43,4 +44,5 @@ def test_every_hook_but_the_one_that_ships_majors_is_grouped() -> None:
         if any(fnmatchcase(repo, p) for p in listed(entry, "patterns"))
         and not any(fnmatchcase(repo, p) for p in listed(entry, "exclude-patterns"))
     }
-    assert set(hooks()) - grouped == {"https://github.com/pre-commit/pre-commit-hooks"}
+    assert hooks()
+    assert set(hooks()) - grouped == set()

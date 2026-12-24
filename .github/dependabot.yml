@@ -37,8 +37,8 @@ updates:
   #
   # Grouped by name, not by `update-types`: Dependabot cannot read the `v` these revs start
   # with as a version, and leaves every such hook out of an `update-types` group (#82, a
-  # minor, came alone). `pre-commit-hooks` stays out because its releases are mostly
-  # majors. The cost: a rare major of another hook arrives in the group.
+  # minor, came alone). No hook is left out: one that is opens its minors alone too. The
+  # cost: a major arrives in the group, since Dependabot cannot tell it from a minor here.
   - package-ecosystem: pre-commit
     directory: /
     schedule:
@@ -51,8 +51,6 @@ updates:
       minor-and-patch:
         patterns:
           - "*"
-        exclude-patterns:
-          - "*/pre-commit-hooks"
 
   # The actions the workflows pin. Majors land as individual PRs, and auto-merge takes
   # each one the gate passes.

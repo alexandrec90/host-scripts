@@ -51,7 +51,11 @@ def pr(branch: str, body: str, number: int = 90) -> dict:
         ),
         ([pr(GROUP, f"Updates `{RUFF}` from v0.18.0 to 1.0.0\n")], (0, 0, 1)),
         ([pr(ALONE, f"Bumps [{RUFF}]({RUFF}) from v0.18.0 to 1.0.0.\n")], (0, 0, 0)),
-        ([pr(ALONE, f"Bumps [{HOOKS}]({HOOKS}) from v6.0.0 to 6.1.0.\n")], (0, 0, 0)),
+        # No hook is exempt: `pre-commit-hooks` once was, so its lone minor went uncounted.
+        ([pr(ALONE, f"Bumps [{HOOKS}]({HOOKS}) from v6.0.0 to 6.1.0.\n")], (1, 1, 0)),
+        ([pr(GROUP, f"Updates `{HOOKS}` from v6.0.0 to 6.1.0\n")], (1, 0, 0)),
+        ([pr(GROUP, f"Updates `{HOOKS}` from v6.0.0 to 7.0.0\n")], (0, 0, 1)),
+        ([pr(ALONE, f"Bumps [{HOOKS}]({HOOKS}) from v6.0.0 to 7.0.0.\n")], (0, 0, 0)),
         ([pr("dependabot/uv/ruff-1", "Bumps [ruff](x) from 0.17.7 to 0.17.8.\n")], (0, 0, 0)),
     ],
 )

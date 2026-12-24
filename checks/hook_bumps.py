@@ -12,7 +12,6 @@ REPO = "alexandrec90/host-scripts"
 # The ungrouped bump that showed the defect. Only later PRs say anything about the fix.
 LAST_BEFORE_FIX = 82
 BRANCH = "dependabot/pre_commit/"
-ON_ITS_OWN = "/pre-commit-hooks"
 
 # "Updates `<hook>` from v1.2.3 to 1.3.0" for each hook of a grouped PR, and
 # "Bumps [<hook>](<url>) from v1.2.3 to 1.3.0." for a PR of one.
@@ -29,8 +28,6 @@ def report(prs: list[dict]) -> list[str]:
         if pr["number"] <= LAST_BEFORE_FIX or not pr["headRefName"].startswith(BRANCH):
             continue
         for bump in BUMP.finditer(pr["body"]):
-            if (bump["grouped"] or bump["alone"]).endswith(ON_ITS_OWN):
-                continue
             if bump["old"] != bump["new"]:
                 grouped_majors += bump["grouped"] is not None
                 continue
