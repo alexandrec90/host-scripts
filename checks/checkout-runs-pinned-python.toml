@@ -1,0 +1,19 @@
+# An acceptance check (devkit's `scripts/acceptance.py`, `.claude/rules/local-e2e.md`).
+#
+# Asks the checkout's own interpreter for its version, and `uv run` for the one this
+# project's commands get, and compares both with the pin in `.devkit.toml`.
+
+request = "Runtime: python 3.12 -> 3.14. (#81)"
+symptom = "QA of #81 (2026-12-24): after the merge this PC's checkout still ran Python 3.12.13, `uv sync` there said it would make no changes, and the end-to-end tier passed on it."
+asked = "2026-12-24"
+on = "DESKTOP-900MT6F"
+
+run = [
+  '"{python}" "{checkout}\checks\checkout_python.py" "{checkout}"',
+]
+
+[measure.interpreters_read]
+min = 2
+
+[measure.off_the_pin]
+max = 0

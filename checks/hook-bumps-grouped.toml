@@ -1,0 +1,25 @@
+# An acceptance check (devkit's `scripts/acceptance.py`, `.claude/rules/local-e2e.md`).
+#
+# Reads the pre-commit PRs Dependabot really opened here after #82, the ungrouped one.
+
+request = "Dependabot: a pre-commit entry for /. Weekly, same assignee, minor and patch grouped, majors on their own. (#81)"
+symptom = "QA of #81 (2026-12-24): Dependabot logged `Nothing to update for Dependency Group: 'minor-and-patch'` and opened the minor bump of ruff-pre-commit (#82) on its own."
+asked = "2026-12-24"
+on = "DESKTOP-900MT6F"
+# Nothing to judge until a hook releases and Dependabot's weekly run bumps it.
+case = "minor_or_patch_bumps"
+
+run = [
+  '"{python}" "{checkout}\checks\hook_bumps.py"',
+]
+
+[measure.minor_or_patch_bumps]
+min = 1
+
+# Not counted here: `pre-commit-hooks`, which `.github/dependabot.yml` keeps on its own
+# because its releases are mostly majors.
+[measure.ungrouped_minor_or_patch]
+max = 0
+
+[measure.grouped_majors]
+max = 0

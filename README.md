@@ -10,7 +10,7 @@ template. The agent harness in `scripts/hooks/` is vendored from there — see
 
 ```bash
 cp .env.example .env          # then fill in the placeholders
-uv sync --all-extras          # creates .venv from the committed uv.lock
+uv sync --all-extras --python 3.14   # creates .venv from the committed uv.lock
 # no uv? pip install -e ".[dev]" works, but resolves fresh instead of from the lock
 pytest
 ```
@@ -48,6 +48,8 @@ CI is Linux, so it parses `windows/` with `pwsh` and stops there. The scheduled 
 run Windows PowerShell 5.1, and the cmdlets they call exist only on Windows; tests
 marked `local` check both, and `python scripts/e2e.py` runs them. devkit's
 `devkit-local-e2e` job runs that script on the PC its `devkit.localE2e` setting assigns.
+Before it, the same job runs `scripts/deploy.py`, which rebuilds the checkout's `.venv`
+when the Python pin in `.devkit.toml` has moved.
 
 That auto-merge workflow is **vendored** from devkit, so `sync-devkit.py --check`
 compares it byte-for-byte and editing it here shows up as drift. Keep the gate's title
